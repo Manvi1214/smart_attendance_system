@@ -12,24 +12,28 @@ except Exception:
 import cv2
 import numpy as np
 import logging
+import threading
 # pyrefly: ignore [missing-import]
 from mtcnn import MTCNN
 
 logger = logging.getLogger(__name__)
 
-# Initialize MTCNN detector as a singleton/module-level variable
+# Initialize MTCNN detector as a thread-safe singleton
 _detector = None
+_detector_lock = threading.Lock()
 
 def get_detector():
     global _detector
     if _detector is None:
-        logger.info("Initializing MTCNN Face Detector...")
-        try:
-            _detector = MTCNN()
-            logger.info("MTCNN Face Detector initialized successfully.")
-        except Exception as e:
-            logger.error(f"Error initializing MTCNN detector: {e}")
-            raise e
+        with _detector_lock:
+            if _detector is None:
+                logger.info("Initializing MTCNN Face Detector...")
+                try:
+                    _detector = MTCNN()
+                    logger.info("MTCNN Face Detector initialized successfully.")
+                except Exception as e:
+                    logger.error(f"Error initializing MTCNN detector: {e}")
+                    raise e
     return _detector
 
 def detect_faces(image_bgr, max_dim=260):

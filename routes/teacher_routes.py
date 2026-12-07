@@ -512,8 +512,14 @@ def api_register_complete():
         if "error" in user_record:
             return jsonify({"success": False, "message": user_record["error"]}), 400
             
-        # 3. Create Student details record
+        # 3. Create Student details record (persist JPEG bytes in DB as fallback for ephemeral disks)
         photo_rel_path = f"static/uploads/profile_photos/{roll_no}_{reg_sess['name']}.jpg"
+        photo_abs_path = os.path.join(Config.BASE_DIR, photo_rel_path)
+        photo_data_b64 = None
+        if os.path.isfile(photo_abs_path):
+            with open(photo_abs_path, "rb") as pf:
+                photo_data_b64 = base64.b64encode(pf.read()).decode("ascii")
+
         student_record = StudentModel.create_student(
             name=reg_sess["name"],
             roll_no=roll_no,
@@ -525,7 +531,8 @@ def api_register_complete():
             embedding=avg_embedding,
             user_id=user_record["_id"],
             phone=reg_sess.get("phone"),
-            email=reg_sess.get("email")
+            email=reg_sess.get("email"),
+            photo_data=photo_data_b64
         )
         
         # Save embedding to local .npy file as backup as requested in requirements

@@ -59,7 +59,7 @@ class UserModel:
 
 class StudentModel:
     @staticmethod
-    def create_student(name, roll_no, branch, section, semester, photo_path, embedding, user_id=None, phone=None, email=None, subject=None):
+    def create_student(name, roll_no, branch, section, semester, photo_path, embedding, user_id=None, phone=None, email=None, subject=None, photo_data=None):
         if not db:
             raise RuntimeError("Database not connected")
             
@@ -82,6 +82,7 @@ class StudentModel:
             "phone": phone.strip() if phone else None,
             "email": email.strip() if email else None,
             "photo_path": photo_path,
+            "photo_data": photo_data,
             "embedding": embedding, # List of floats
             "user_id": ObjectId(user_id) if user_id else None,
             "registered_at": datetime.datetime.utcnow()

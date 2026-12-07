@@ -129,8 +129,35 @@ Optional environment variables can be set in a `.env` file:
 SECRET_KEY="your-secret-key"
 MONGO_URI="mongodb+srv://<username>:<password>@cluster0.mongodb.net/smart_attendance"
 PORT=5001
-DEBUG=True
+FLASK_DEBUG=true
+PRELOAD_MODELS=false
+ADMIN_EMAIL="teacher@smartattendance.com"
+ADMIN_PASSWORD="password123"
 ```
+
+---
+
+## Deploy on Render (Full-Stack Frontend + Backend)
+
+This project serves both the Jinja2/JS frontend and the Flask + TensorFlow/OpenCV backend from a single Render Web Service over HTTPS (required by browsers for live webcam access).
+
+### Option 1: One-Click Blueprint (`render.yaml`)
+
+1. Push your repository to GitHub (make sure `models/` is committed; `models/facenet/` and `models/face_landmark/face_landmark.tflite` are tracked).
+2. In the [Render Dashboard](https://dashboard.render.com/), click **New +** -> **Blueprint** and select this repository.
+3. Render reads [`render.yaml`](render.yaml) automatically. When prompted, enter:
+   - `MONGO_URI`: Your MongoDB Atlas connection string (ensure Network Access in Atlas allows `0.0.0.0/0` or Render's outbound IPs).
+   - `ADMIN_PASSWORD`: Password for the seeded default teacher account (`ADMIN_EMAIL`).
+4. Click **Apply** to build and deploy.
+
+### Option 2: Manual Render Web Service
+
+- **Runtime:** Python 3 (`PYTHON_VERSION=3.11.11`, pinned in `.python-version`)
+- **Build Command:** `./build.sh`
+- **Start Command:** `gunicorn --worker-class gthread --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT app:app`
+- **Health Check Path:** `/health`
+- **Instance Type:** **Standard (2 GB RAM)** recommended — TensorFlow 2.15 + MTCNN + FaceNet + FaceMesh TFLite uses ~780 MB RAM, which exceeds the 512 MB Free/Starter limit.
+- **Workers:** Keep `--workers 1` with `--threads 4` so in-memory liveness/registration state (`_liveness_sessions`, `_reg_sessions`) and ML models stay shared in one process without OOM.
 
 ---
 

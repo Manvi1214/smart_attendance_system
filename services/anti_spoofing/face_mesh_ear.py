@@ -2,6 +2,7 @@ import os
 import cv2
 import numpy as np
 import logging
+import threading
 
 logger = logging.getLogger(__name__)
 
@@ -22,19 +23,21 @@ class FaceMeshEarDetector:
         Bottom lid: 373, 380
     """
     _instance = None
+    _instance_lock = threading.Lock()
     
     @classmethod
     def get_instance(cls):
         if cls._instance is None:
-            cls._instance = FaceMeshEarDetector()
+            with cls._instance_lock:
+                if cls._instance is None:
+                    cls._instance = FaceMeshEarDetector()
         return cls._instance
         
     def __init__(self, model_path=None):
         if model_path is None:
-            # Check local models dir first, then fallback to venv site-packages
+            # Check local models dir (tracked in git for cloud deployments)
             candidates = [
                 os.path.abspath(os.path.join(os.path.dirname(__file__), '../../models/face_landmark/face_landmark.tflite')),
-                os.path.abspath(os.path.join(os.path.dirname(__file__), '../../.venv/lib/python3.11/site-packages/mediapipe/modules/face_landmark/face_landmark.tflite'))
             ]
             for c in candidates:
                 if os.path.exists(c):
@@ -46,6 +49,7 @@ class FaceMeshEarDetector:
             
         logger.info(f"Loading FaceMesh TFLite model from {model_path}...")
         import tensorflow as tf
+        self._infer_lock = threading.Lock()
         self.interpreter = tf.lite.Interpreter(model_path=model_path)
         self.interpreter.allocate_tensors()
         self.input_index = self.interpreter.get_input_details()[0]['index']
@@ -78,10 +82,11 @@ class FaceMeshEarDetector:
         resized = cv2.resize(crop_rgb, (192, 192)).astype(np.float32) / 255.0
         inp = np.expand_dims(resized, axis=0)
         
-        self.interpreter.set_tensor(self.input_index, inp)
-        self.interpreter.invoke()
-        
-        raw_mesh = self.interpreter.get_tensor(self.output_mesh_index).reshape(-1, 3)
+        # TFLite Interpreter is not thread-safe across concurrent invoke() calls
+        with self._infer_lock:
+            self.interpreter.set_tensor(self.input_index, inp)
+            self.interpreter.invoke()
+            raw_mesh = self.interpreter.get_tensor(self.output_mesh_index).reshape(-1, 3).copy()
         
         def _ear_3pt(p1, p4, t1, b1, t2, b2, t3, b3):
             """

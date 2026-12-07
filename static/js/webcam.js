@@ -15,6 +15,15 @@ class WebcamHelper {
      */
     async start() {
         if (this.isActive) return;
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            const msg = window.isSecureContext
+                ? "Camera API is unavailable in this browser."
+                : "Camera access requires HTTPS (or localhost). Please open this site over HTTPS.";
+            console.error(msg);
+            alert(msg);
+            throw new Error(msg);
+        }
         
         try {
             this.stream = await navigator.mediaDevices.getUserMedia({
