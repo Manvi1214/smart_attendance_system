@@ -2,10 +2,9 @@ services:
   - type: web
     name: smart-attendance
     runtime: python
-    # TensorFlow + MTCNN + FaceNet + TFLite uses ~780 MB RSS RAM; standard (2 GB) prevents OOM.
-    plan: standard
+    plan: free
     buildCommand: ./build.sh
-    startCommand: gunicorn --worker-class gthread --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT app:app
+    startCommand: gunicorn --worker-class gthread --workers 1 --threads 2 --timeout 120 --bind 0.0.0.0:$PORT app:app
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
@@ -15,11 +14,17 @@ services:
       - key: MONGO_URI
         sync: false
       - key: PRELOAD_MODELS
-        value: "true"
+        value: "false"
       - key: TF_CPP_MIN_LOG_LEVEL
         value: "3"
       - key: CUDA_VISIBLE_DEVICES
         value: "-1"
+      - key: TF_NUM_INTRAOP_THREADS
+        value: "1"
+      - key: TF_NUM_INTEROP_THREADS
+        value: "1"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
       - key: ADMIN_EMAIL
         value: teacher@smartattendance.com
       - key: ADMIN_PASSWORD

@@ -150,14 +150,14 @@ This project serves both the Jinja2/JS frontend and the Flask + TensorFlow/OpenC
    - `ADMIN_PASSWORD`: Password for the seeded default teacher account (`ADMIN_EMAIL`).
 4. Click **Apply** to build and deploy.
 
-### Option 2: Manual Render Web Service
+### Option 2: Manual Render Web Service (Free Tier)
 
 - **Runtime:** Python 3 (`PYTHON_VERSION=3.11.11`, pinned in `.python-version`)
 - **Build Command:** `./build.sh`
-- **Start Command:** `gunicorn --worker-class gthread --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT app:app`
+- **Start Command:** `gunicorn --worker-class gthread --workers 1 --threads 2 --timeout 120 --bind 0.0.0.0:$PORT app:app`
 - **Health Check Path:** `/health`
-- **Instance Type:** **Standard (2 GB RAM)** recommended — TensorFlow 2.15 + MTCNN + FaceNet + FaceMesh TFLite uses ~780 MB RAM, which exceeds the 512 MB Free/Starter limit.
-- **Workers:** Keep `--workers 1` with `--threads 4` so in-memory liveness/registration state (`_liveness_sessions`, `_reg_sessions`) and ML models stay shared in one process without OOM.
+- **Instance Type:** **Free ($0/month)** works for deploying the app (`PRELOAD_MODELS=false`, `MALLOC_ARENA_MAX=2`). Note that TensorFlow 2.15 + MTCNN + FaceNet + FaceMesh TFLite can exceed 512 MB RAM during heavy face recognition; if you hit out-of-memory restarts under ML load, upgrade to **Standard (2 GB RAM)**.
+- **Workers:** Keep `--workers 1` with `--threads 2` so in-memory liveness/registration state (`_liveness_sessions`, `_reg_sessions`) and ML models stay shared in one process without OOM.
 
 ---
 
