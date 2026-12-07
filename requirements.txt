@@ -5,7 +5,9 @@ pymongo[srv]==4.6.2
 dnspython==2.6.1
 opencv-python-headless==4.9.0.80
 numpy==1.26.4
+scipy==1.17.1
 pillow==10.2.0
+setuptools==69.5.1
 tensorflow==2.15.0
 mtcnn==0.1.1
 keras-facenet==0.3.2

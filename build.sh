@@ -9,3 +9,6 @@ pip install -r requirements.txt
 # Remove GUI OpenCV packages and ensure headless OpenCV is cleanly installed.
 pip uninstall -y opencv-python opencv-contrib-python || true
 pip install --force-reinstall --no-deps opencv-python-headless==4.9.0.80
+
+# Verify critical imports succeed before starting Gunicorn
+python -c "import app, cv2, scipy, pkg_resources, mtcnn, keras_facenet; print('Render build import check passed')"
